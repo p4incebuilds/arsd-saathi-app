@@ -1,4 +1,5 @@
 import Header from '@/components/Header';
+import CopyButton from '@/components/CopyButton';
 import { useTheme } from '@/hooks/useTheme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -11,6 +12,7 @@ import { titleCase } from 'title-case';
 const FacultyCard = ({ data, theme, delay }) => {
   const facultyName = data.FAC_NAME || "Unknown Faculty";
   const paperName = data.PAPER_NAME || data.Subject || "N/A";
+  const paperId = data["Paper Code"] || data.PAPER_ID || "No ID";
   const section = data["PAPER SECTION"] || data["Section"];
   const accessibilityString = `Faculty Name: ${facultyName}. Teaching Subject: ${paperName}. ${section ? `Section: ${section}.` : 'N/A'}`;
   
@@ -31,9 +33,14 @@ const FacultyCard = ({ data, theme, delay }) => {
           <Text style={[styles.teacherName, { color: theme.text }]}>
             {titleCase(facultyName.toLowerCase())}
           </Text>
-          <Text style={[styles.teacherCode, { color: theme.secondary }]}>
-            {data.FAC_CODE ? `Faculty Code: ${data.FAC_CODE}` : "No Code"}
-          </Text>
+          <View style={styles.codeRow}>
+            <Text style={[styles.teacherCode, { color: theme.secondary }]}>
+              {data.FAC_CODE ? `Faculty Code: ${data.FAC_CODE}` : "No Code"}
+            </Text>
+            {data.FAC_CODE && (
+              <CopyButton text={data.FAC_CODE} label="Faculty Code" size={14} color={theme.secondary} style={{ padding: 2, marginLeft: 4 }} />
+            )}
+          </View>
         </View>
       </View>
       
@@ -42,15 +49,19 @@ const FacultyCard = ({ data, theme, delay }) => {
       {/* Subject Details --- */}
       <View style={styles.cardBody} importantForAccessibility="no-hide-descendants">
         <Text style={[styles.label, { color: theme.secondary }]}>Teaching Subject</Text>
-        <Text style={[styles.paperName, { color: theme.text }]}>
-          {paperName}
-        </Text>
+        <View style={styles.subjectRow}>
+          <Text style={[styles.paperName, { color: theme.text, flex: 1, marginBottom: 0 }]}>
+            {paperName}
+          </Text>
+          <CopyButton text={paperName} label="Subject Name" size={16} color={theme.secondary} />
+        </View>
         <View style={styles.badgesRow}>
           <View style={[styles.badge, { backgroundColor: theme.background+'70' }]}>
             <Ionicons name="document-text-outline" size={12} color={theme.primary} style={{ marginRight: 4 }} />
             <Text style={[styles.badgeText, { color: theme.primary }]}>
-              {data["Paper Code"] || data.PAPER_ID || "No ID"}
+              {paperId}
             </Text>
+            <CopyButton text={paperId} label="Subject ID" size={13} color={theme.primary} style={{ padding: 0, marginLeft: 6 }} />
           </View>
           {section && (
             <View style={[styles.badge, { backgroundColor: theme.background+'70' }]}>
@@ -120,12 +131,14 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', padding: 16},
   headerTextCtx: {flex: 1},
   teacherName: { fontSize: 16, fontWeight: '700', marginBottom: 4},
+  codeRow: { flexDirection: 'row', alignItems: 'center' },
   teacherCode: {fontSize: 12,fontWeight: '500'},
   divider: { height: 1, width: '100%'},
 
   // Body
   cardBody: { padding: 16, paddingTop: 14},
   label: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4, fontWeight: '700', opacity: 0.8},
+  subjectRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   paperName: { fontSize: 15, fontWeight: '600', lineHeight: 22, marginBottom: 14},
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   badge: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8},

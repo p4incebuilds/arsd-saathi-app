@@ -7,13 +7,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import Header from '@/components/Header';
 import OfflineBanner from '@/components/NoInternet';
+import CopyButton from '@/components/CopyButton';
 import { useTheme } from '@/hooks/useTheme';
 
 // Helper
 const titleCase = (str) => str ? str.toLowerCase().replace(/\b\w/g, s => s.toUpperCase()) : '';
 
 // Detail Row Component
-const DetailRow = ({ label, value, icon, theme, isLast, delay }) => (
+const DetailRow = ({ label, value, icon, theme, isLast, delay, copyable }) => (
   <Animatable.View
     style={[styles.detailRow, !isLast && { borderBottomColor: theme.background, borderBottomWidth: 1 }]}
     accessible={true}
@@ -31,6 +32,9 @@ const DetailRow = ({ label, value, icon, theme, isLast, delay }) => (
       <Text style={[styles.detailLabel, { color: theme.secondary }]}>{label}</Text>
       <Text style={[styles.detailValue, { color: theme.text }]}>{value || "N/A"}</Text>
     </View>
+    {copyable && value && (
+      <CopyButton text={value} label={label} size={18} color={theme.secondary} />
+    )}
   </Animatable.View>
 );
 
@@ -38,6 +42,7 @@ const DetailRow = ({ label, value, icon, theme, isLast, delay }) => (
 const FacultyCard = ({ data, theme, delay }) => {
   const facultyName = data.FAC_NAME || "Unknown Faculty";
   const paperName = data.PAPER_NAME || data.Subject || "N/A";
+  const paperId = data["Paper Code"] || data.PAPER_ID || "No ID";
   const section = data["PAPER SECTION"] || data["Section"];
   const accessibilityString = `Faculty Name: ${facultyName}. Teaching Subject: ${paperName}. ${section ? `Section: ${section}.` : 'N/A'}`;
   
@@ -55,17 +60,26 @@ const FacultyCard = ({ data, theme, delay }) => {
       <View style={styles.cardHeader} importantForAccessibility="no-hide-descendants">
         <View style={styles.headerTextCtx}>
           <Text style={[styles.teacherName, { color: theme.text }]}>{titleCase(facultyName)}</Text>
-          <Text style={[styles.teacherCode, { color: theme.secondary }]}>{data.FAC_CODE ? `Faculty Code: ${data.FAC_CODE}` : "No Code"}</Text>
+          <View style={styles.codeRow}>
+            <Text style={[styles.teacherCode, { color: theme.secondary }]}>{data.FAC_CODE ? `Faculty Code: ${data.FAC_CODE}` : "No Code"}</Text>
+            {data.FAC_CODE && (
+              <CopyButton text={data.FAC_CODE} label="Faculty Code" size={14} color={theme.secondary} style={{ padding: 2, marginLeft: 4 }} />
+            )}
+          </View>
         </View>
       </View>
       <View style={[styles.divider, { backgroundColor: theme.borderColor }]} />
       <View style={styles.cardBody} importantForAccessibility="no-hide-descendants">
         <Text style={[styles.label, { color: theme.secondary }]}>Teaching Subject</Text>
-        <Text style={[styles.paperName, { color: theme.text }]}>{paperName}</Text>
+        <View style={styles.subjectRow}>
+          <Text style={[styles.paperName, { color: theme.text, flex: 1, marginBottom: 0 }]}>{paperName}</Text>
+          <CopyButton text={paperName} label="Subject Name" size={16} color={theme.secondary} />
+        </View>
         <View style={styles.badgesRow}>
           <View style={[styles.badge, { backgroundColor: theme.background+'70' }]}>
             <Ionicons name="document-text-outline" size={12} color={theme.primary} style={{ marginRight: 4 }} />
-            <Text style={[styles.badgeText, { color: theme.primary }]}>{data["Paper Code"] || data.PAPER_ID || "No ID"}</Text>
+            <Text style={[styles.badgeText, { color: theme.primary }]}>{paperId}</Text>
+            <CopyButton text={paperId} label="Subject ID" size={13} color={theme.primary} style={{ padding: 0, marginLeft: 6 }} />
           </View>
           {section && (
             <View style={[styles.badge, { backgroundColor: theme.background+'70' }]}>
@@ -138,15 +152,15 @@ function BasicView() {
   }, []);
 
   const displayFields = [
-    { key: 'name', label: 'Student Name', icon: 'person' },
-    { key: 'rollNo', label: 'College Roll No.', icon: 'id-card' },
-    { key: 'enrollmentNumber', label: 'Enrollment No.', icon: 'document-text' },
-    { key: 'course', label: 'Course', icon: 'school' },
-    { key: 'year', label: 'Current Year', icon: 'calendar' },
-    { key: 'fatherName', label: "Father's Name", icon: 'people' },
-    { key: 'email', label: 'Email Address', icon: 'mail' },
-    { key: 'mobile', label: 'Mobile Number', icon: 'call' },
-    { key: 'address', label: 'Permanent Address', icon: 'location' },
+    { key: 'name', label: 'Student Name', icon: 'person', copyable: true },
+    { key: 'rollNo', label: 'College Roll No.', icon: 'id-card', copyable: true },
+    { key: 'enrollmentNumber', label: 'Enrollment No.', icon: 'document-text', copyable: true },
+    { key: 'course', label: 'Course', icon: 'school', copyable: true },
+    { key: 'year', label: 'Current Year', icon: 'calendar', copyable: false },
+    { key: 'fatherName', label: "Father's Name", icon: 'people', copyable: true },
+    { key: 'email', label: 'Email Address', icon: 'mail', copyable: true },
+    { key: 'mobile', label: 'Mobile Number', icon: 'call', copyable: true },
+    { key: 'address', label: 'Permanent Address', icon: 'location', copyable: true },
   ];
 
   return (
@@ -164,6 +178,7 @@ function BasicView() {
               theme={theme}
               isLast={index === displayFields.length - 1}
               delay={index * 50}
+              copyable={field.copyable}
             />
           )) : (
             <View style={{ padding: 40, alignItems: 'center' }} accessible={true} accessibilityRole="alert" accessibilityLabel="Warning: No details found.">
@@ -239,10 +254,12 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', padding: 16},
   headerTextCtx: {flex: 1},
   teacherName: { fontSize: 16, fontWeight: '700', marginBottom: 4},
+  codeRow: { flexDirection: 'row', alignItems: 'center' },
   teacherCode: {fontSize: 12,fontWeight: '500'},
   divider: { height: 1, width: '100%'},
   cardBody: { padding: 16, paddingTop: 14},
   label: { fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4, fontWeight: '700', opacity: 0.8},
+  subjectRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   paperName: { fontSize: 15, fontWeight: '600', lineHeight: 22, marginBottom: 14},
   badgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   badge: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, paddingHorizontal: 10, borderRadius: 8},

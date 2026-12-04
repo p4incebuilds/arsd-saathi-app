@@ -1,4 +1,5 @@
 import Header from '@/components/Header';
+import CopyButton from '@/components/CopyButton';
 import { useTheme } from '@/hooks/useTheme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -7,7 +8,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import * as Animatable from 'react-native-animatable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const DetailRow = ({ label, value, icon, theme, isLast, delay }) => (
+const DetailRow = ({ label, value, icon, theme, isLast, delay, copyable }) => (
   <Animatable.View
     style={[styles.detailRow, !isLast && { borderBottomColor: theme.background, borderBottomWidth: 1 }]}
     accessible={true}
@@ -25,6 +26,9 @@ const DetailRow = ({ label, value, icon, theme, isLast, delay }) => (
       <Text style={[styles.detailLabel, { color: theme.secondary }]}>{label}</Text>
       <Text style={[styles.detailValue, { color: theme.text }]}>{value || "N/A"}</Text>
     </View>
+    {copyable && value && (
+      <CopyButton text={value} label={label} size={18} color={theme.secondary} />
+    )}
   </Animatable.View>
 );
 
@@ -36,13 +40,11 @@ export default function DetailsTab({ navigation }) {
     const loadData = async () => {
       try {
         const basicRaw = await AsyncStorage.getItem('BASIC_DETAILS');
-        // fetch credentials in case of error
         const credsRaw = await AsyncStorage.getItem('USER_CREDENTIALS');
         let combinedData = {};
         if (basicRaw) {
             combinedData = JSON.parse(basicRaw);
         }
-        // Merge
         if (credsRaw) {
           const creds = JSON.parse(credsRaw);
           combinedData.name = combinedData.name || creds.name;
@@ -58,15 +60,15 @@ export default function DetailsTab({ navigation }) {
     loadData();
   }, []);
   const displayFields = [
-    { key: 'name', label: 'Student Name', icon: 'person' },
-    { key: 'rollNo', label: 'College Roll No.', icon: 'id-card' },
-    { key: 'enrollmentNumber', label: 'Enrollment No.', icon: 'document-text' },
-    { key: 'course', label: 'Course', icon: 'school' },
-    { key: 'year', label: 'Current Year', icon: 'calendar' },
-    { key: 'fatherName', label: "Father's Name", icon: 'people' },
-    { key: 'email', label: 'Email Address', icon: 'mail' },
-    { key: 'mobile', label: 'Mobile Number', icon: 'call' },
-    { key: 'address', label: 'Permanent Address', icon: 'location' },
+    { key: 'name', label: 'Student Name', icon: 'person', copyable: true },
+    { key: 'rollNo', label: 'College Roll No.', icon: 'id-card', copyable: true },
+    { key: 'enrollmentNumber', label: 'Enrollment No.', icon: 'document-text', copyable: true },
+    { key: 'course', label: 'Course', icon: 'school', copyable: true },
+    { key: 'year', label: 'Current Year', icon: 'calendar', copyable: false },
+    { key: 'fatherName', label: "Father's Name", icon: 'people', copyable: true },
+    { key: 'email', label: 'Email Address', icon: 'mail', copyable: true },
+    { key: 'mobile', label: 'Mobile Number', icon: 'call', copyable: true },
+    { key: 'address', label: 'Permanent Address', icon: 'location', copyable: true },
   ];
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
@@ -85,6 +87,7 @@ export default function DetailsTab({ navigation }) {
                 theme={theme}
                 isLast={index === displayFields.length - 1}
                 delay = {index*50}
+                copyable={field.copyable}
               />
             )) : (
               <View style={{ padding: 40, alignItems: 'center' }} accessible={true} accessibilityLabel="Warning: No details found.">
